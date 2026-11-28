@@ -3,8 +3,7 @@ name: Home screen loads with seeded booking
 tags:
   - smoke
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/launch_app.yaml
 - assertVisible: "Sofie's Trips"
 - assertVisible:
     id: home_booking_0

@@ -4,8 +4,7 @@ tags:
   - smoke
   - booking
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/launch_app.yaml
 
 # Search
 - runFlow:

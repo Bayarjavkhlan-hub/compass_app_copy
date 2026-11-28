@@ -32,4 +32,5 @@ Always build the **development** version of the app (`main_development.dart`): i
 - **Enabled state:** don't assert `enabled: false`. Android and iOS report a Flutter button's enabled state differently, so it passed on Android and failed on iOS. Assert behaviour instead: tap the button and check nothing happened (see `subflows/assert_search_blocked.yaml`).
 - **Swipe to delete:** `swipe: from: id` starts at the row's center and is too short for `Dismissible`'s 40% threshold. Use explicit `start`/`end` coordinates, and keep them away from the screen edges, because edge swipes trigger the OS back gesture.
 - **Emulator storage:** the debug APK is about 190 MB. `adb install -r` can fail with `INSUFFICIENT_STORAGE`, so uninstall first.
+- **Slow CI devices:** every flow starts with `subflows/launch_app.yaml`. It waits up to 60 s for Home (the iOS simulator can only run Flutter's slow debug build) and taps "Wait" if an Android "isn't responding" dialog covers the app. CI also hides such dialogs (`hide_error_dialogs`) and tests a release APK on Android.
 - **Images:** they show `HttpException: 403` text because the upstream image bucket is gone. Don't assert on images.

@@ -3,8 +3,7 @@ name: Swipe to delete a booking
 tags:
   - regression
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/launch_app.yaml
 - assertVisible:
     id: home_booking_0
 - waitForAnimationToEnd

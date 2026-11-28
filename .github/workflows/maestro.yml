@@ -36,11 +36,18 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      - name: Build debug APK (development flavor, local data)
+      # Release mode (signed with the debug key) is much lighter on the CI
+      # emulator than a debug/JIT build. Retried because Gradle downloads
+      # occasionally fail on the runner's network.
+      - name: Build release APK (development flavor, local data)
         working-directory: app
         run: |
           flutter pub get
-          flutter build apk --debug -t lib/main_development.dart
+          for attempt in 1 2 3; do
+            flutter build apk --release -t lib/main_development.dart && exit 0
+            echo "Build attempt $attempt failed, retrying in 30s"; sleep 30
+          done
+          exit 1
 
       - name: Install Maestro
         run: |
@@ -60,9 +67,11 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 3
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: adb install app/build/app/outputs/flutter-apk/app-debug.apk && bash .github/scripts/run_maestro.sh android
+          script: adb install app/build/app/outputs/flutter-apk/app-release.apk && bash .github/scripts/run_maestro.sh android
 
       - name: Upload report and debug output
         if: always()
@@ -92,7 +101,11 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter build ios --simulator --debug -t lib/main_development.dart
+          for attempt in 1 2 3; do
+            flutter build ios --simulator --debug -t lib/main_development.dart && exit 0
+            echo "Build attempt $attempt failed, retrying in 30s"; sleep 30
+          done
+          exit 1
 
       - name: Install Maestro
         run: |

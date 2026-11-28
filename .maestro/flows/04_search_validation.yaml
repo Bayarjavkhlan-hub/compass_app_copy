@@ -3,8 +3,7 @@ name: Search does nothing until the form is complete
 tags:
   - regression
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/launch_app.yaml
 - tapOn:
     id: home_book_new_trip
 - runFlow: ../subflows/assert_search_blocked.yaml

@@ -19,6 +19,14 @@ snapshot() {
   maestro hierarchy > "$out/$1-hierarchy.json" 2> /dev/null || true
 }
 
+if [ "$platform" = android ]; then
+  # A freshly booted CI emulator is overloaded and often shows a system
+  # "Pixel Launcher isn't responding" dialog that covers the app. Hide such
+  # dialogs and close any that is already open.
+  adb shell settings put global hide_error_dialogs 1 || true
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+fi
+
 # The first Maestro command after install may fail while its on-device driver
 # starts, so warm it up before the real run.
 maestro hierarchy > /dev/null 2>&1 || sleep 10
