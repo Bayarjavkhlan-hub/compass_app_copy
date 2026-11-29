@@ -35,6 +35,13 @@ jobs:
       # runners (HTTP 429 Too Many Requests).
       - uses: gradle/actions/setup-gradle@v4
 
+      # Download Maven Central artifacts from Google's mirror instead
+      # (see .github/gradle/maven-mirror.gradle).
+      - name: Use Maven Central mirror for Gradle
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp .github/gradle/maven-mirror.gradle ~/.gradle/init.d/
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

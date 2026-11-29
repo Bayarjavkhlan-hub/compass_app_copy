@@ -1,0 +1,47 @@
+// Gradle init script used on CI only (copied to ~/.gradle/init.d/).
+//
+// Maven Central rate-limits GitHub's shared runners (HTTP 429 Too Many
+// Requests), which broke the Android build. Put Google's mirror of Maven
+// Central first in every repository list, including Flutter's own included
+// Gradle build, so artifacts come from the mirror instead.
+def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def addMirrorFirst = { repos ->
+    if (repos.findByName('MavenCentralMirror') == null) {
+        def mirror = repos.maven {
+            name = 'MavenCentralMirror'
+            url = mirrorUrl
+        }
+        repos.remove(mirror)
+        repos.addFirst(mirror)
+    }
+}
+
+// Before the settings file runs: plugins in its own `plugins {}` block are
+// resolved while it is evaluated, so the mirror has to be there already.
+beforeSettings { settings ->
+    addMirrorFirst(settings.pluginManagement.repositories)
+}
+
+// After the settings file runs, the build's own repositories are known.
+settingsEvaluated { settings ->
+    def plugins = settings.pluginManagement.repositories
+    // Only our mirror means the build declared none, i.e. it relies on the
+    // default Gradle Plugin Portal. Keep that default behind the mirror.
+    if (plugins.size() == 1) plugins.gradlePluginPortal()
+
+    def central = settings.dependencyResolutionManagement.repositories
+    if (!central.isEmpty()) addMirrorFirst(central)
+
+    // Builds that declare repositories in settings (Flutter's own Gradle
+    // build does) reject project-level repositories.
+    def mode = settings.dependencyResolutionManagement.repositoriesMode.get()
+    settings.gradle.ext.mirrorProjectRepos = mode == RepositoriesMode.PREFER_PROJECT
+}
+
+allprojects {
+    addMirrorFirst(buildscript.repositories)
+    if (gradle.ext.has('mirrorProjectRepos') && gradle.ext.mirrorProjectRepos) {
+        addMirrorFirst(repositories)
+    }
+}
