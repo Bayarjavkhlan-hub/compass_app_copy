@@ -30,6 +30,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Caches Gradle dependencies between runs. Without it every run downloads
+      # the build plugins again, and Maven Central rate-limits GitHub's shared
+      # runners (HTTP 429 Too Many Requests).
+      - uses: gradle/actions/setup-gradle@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -45,7 +50,7 @@ jobs:
           flutter pub get
           for attempt in 1 2 3; do
             flutter build apk --release -t lib/main_development.dart && exit 0
-            echo "Build attempt $attempt failed, retrying in 30s"; sleep 30
+            echo "Build attempt $attempt failed, retrying in $((attempt * 60))s"; sleep $((attempt * 60))
           done
           exit 1
 
@@ -103,7 +108,7 @@ jobs:
           flutter pub get
           for attempt in 1 2 3; do
             flutter build ios --simulator --debug -t lib/main_development.dart && exit 0
-            echo "Build attempt $attempt failed, retrying in 30s"; sleep 30
+            echo "Build attempt $attempt failed, retrying in $((attempt * 60))s"; sleep $((attempt * 60))
           done
           exit 1
 
