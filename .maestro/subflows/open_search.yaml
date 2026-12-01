@@ -1,0 +1,14 @@
+# Opens the search form from Home and waits until it is ready to use.
+# On the slow iOS simulator a tap during the slide-in transition can miss
+# its target (a continent card stayed unselected), so wait for the screen
+# to settle first.
+appId: com.example.compassApp
+---
+- tapOn:
+    id: home_book_new_trip
+- extendedWaitUntil:
+    visible:
+      id: search_continent_europe
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000

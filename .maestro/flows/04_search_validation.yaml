@@ -4,8 +4,7 @@ tags:
   - regression
 ---
 - runFlow: ../subflows/launch_app.yaml
-- tapOn:
-    id: home_book_new_trip
+- runFlow: ../subflows/open_search.yaml
 - runFlow: ../subflows/assert_search_blocked.yaml
 
 # Continent alone is not enough

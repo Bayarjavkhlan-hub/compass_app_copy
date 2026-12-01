@@ -2,8 +2,7 @@
 # Params (env): CONTINENT_ID e.g. "europe", START_OFFSET, LENGTH, GUESTS_TAPS (1-3)
 appId: com.example.compassApp
 ---
-- tapOn:
-    id: home_book_new_trip
+- runFlow: open_search.yaml
 - tapOn:
     id: search_continent_${CONTINENT_ID || 'europe'}
 
