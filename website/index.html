@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maestro Mobile Testing</title>
+  <meta name="description" content="What Maestro is, how it compares with Appium and other mobile UI testing tools, how to migrate, and a proof of concept on Flutter's Compass app with CI/CD and cloud scaling results.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">Maestro<span>PoC</span></a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#what">What it is</a>
+        <a href="#tools">Tools compared</a>
+        <a href="#migration">Migration</a>
+        <a href="#poc">Proof of concept</a>
+        <a href="#cicd">CI/CD</a>
+        <a href="#cloud">Cloud</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Mobile UI testing</p>
+        <h1>One test, written once in YAML, running on Android and iOS.</h1>
+        <p class="lead">Maestro is an open-source framework for end-to-end mobile UI tests. This site explains what it does, how it compares with the tools teams use today, how to migrate, and what we measured when we tried it on Flutter's Compass sample app.</p>
+        <div class="stats">
+          <div class="stat"><strong>5</strong><span>test flows, unchanged on both platforms</span></div>
+          <div class="stat"><strong>182</strong><span>lines of YAML for the whole suite</span></div>
+          <div class="stat"><strong>1 min 49 s</strong><span>full suite on an Android emulator</span></div>
+          <div class="stat"><strong>2.7&times;</strong><span>faster with 3 emulators in parallel</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What it is -->
+    <section id="what" class="section">
+      <div class="wrap">
+        <h2>What Maestro is</h2>
+        <p class="section-lead">Maestro drives a real app on an emulator, simulator or device the way a user would: it reads what is on screen, taps, types and swipes, and checks the result. Tests are short YAML files called <em>flows</em>.</p>
+
+        <div class="split">
+          <div>
+            <h3>Features</h3>
+            <ul class="checks">
+              <li><strong>Readable YAML flows.</strong> <code>tapOn</code>, <code>inputText</code>, <code>assertVisible</code>, <code>swipe</code>: anyone on the team can read a test.</li>
+              <li><strong>Built-in waiting.</strong> Maestro waits for elements and animations by itself, so tests need no manual sleeps.</li>
+              <li><strong>Cross-platform.</strong> Android, iOS and web, including Flutter and React Native apps.</li>
+              <li><strong>Reuse.</strong> Subflows, parameters, conditions, loops and small JavaScript helpers.</li>
+              <li><strong>No compile step.</strong> Edit a flow and rerun it; there is no test project to build.</li>
+              <li><strong>Maestro Studio.</strong> A visual inspector to find elements and record steps.</li>
+              <li><strong>CI-ready output.</strong> JUnit reports, screenshots, logs, tags to select suites, and sharding across devices.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>A real flow from the PoC</h3>
+            <pre class="code"><code><span class="c"># .maestro/flows/02_open_existing_booking.yaml</span>
+appId: com.example.compassApp
+name: Open an existing booking and return home
+tags:
+  - smoke
+---
+- runFlow: ../subflows/launch_app.yaml
+- tapOn:
+    id: home_booking_0
+- extendedWaitUntil:
+    visible: "Alaska"
+    timeout: 60000
+- assertVisible:
+    id: booking_share
+- tapOn:
+    id: nav_home
+- assertVisible: "Sofie's Trips"</code></pre>
+          </div>
+        </div>
+
+        <h3 class="mt">Benefits</h3>
+        <div class="cards">
+          <article class="card"><h4>Less time to write</h4><p>The whole Compass suite (5 flows and 4 shared subflows) is 182 lines of YAML. There is no driver setup, test project or page-object layer.</p></article>
+          <article class="card"><h4>One suite, two platforms</h4><p>The same files run on Android and iOS. The app only needed stable IDs on the elements tests touch: 18 IDs added in 13 files.</p></article>
+          <article class="card"><h4>Fewer flaky waits</h4><p>Maestro retries lookups until elements appear, which removes most hand-written waits. The flakiness we did see came from slow, shared CI machines (see CI/CD).</p></article>
+          <article class="card"><h4>Low cost to start</h4><p>The CLI is free and open source. Our CI runs on GitHub's free runners for public repositories. Paid cloud devices are optional.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tools compared -->
+    <section id="tools" class="section alt">
+      <div class="wrap">
+        <h2>The tools teams use today</h2>
+        <p class="section-lead">Mobile UI testing has long been split between <strong>cross-platform</strong> tools (mostly Appium) and each platform's <strong>native</strong> framework (Espresso for Android, XCUITest for iOS). Framework-specific tools such as Detox and Flutter's integration_test fill the gaps. Maestro is a newer cross-platform option.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tool</th><th>Made by</th><th>Platforms</th><th>Tests written in</th><th>How it works</th><th>Typical use</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Appium</strong></td><td>Open source (OpenJS Foundation)</td><td>Android, iOS, more</td><td>Java, Python, JavaScript, C#, Ruby&hellip;</td><td>A server speaks the WebDriver protocol to per-platform drivers (UiAutomator2, XCUITest)</td><td>The most common cross-platform choice; large QA teams, device farms</td></tr>
+              <tr><td><strong>Espresso</strong></td><td>Google</td><td>Android only</td><td>Kotlin, Java</td><td>Runs inside the app process and syncs with the UI thread</td><td>Android developers' own UI tests</td></tr>
+              <tr><td><strong>XCUITest</strong></td><td>Apple</td><td>iOS only</td><td>Swift, Objective-C</td><td>A UI test target in Xcode, driven through accessibility</td><td>iOS developers' own UI tests</td></tr>
+              <tr><td><strong>Detox</strong></td><td>Wix (open source)</td><td>Android, iOS</td><td>JavaScript</td><td>Gray-box: syncs with the app's internal state</td><td>React Native apps</td></tr>
+              <tr><td><strong>Flutter integration_test</strong></td><td>Flutter team</td><td>Android, iOS (Flutter apps)</td><td>Dart</td><td>Runs inside the Flutter app and finds widgets directly</td><td>Flutter apps; cannot touch native system dialogs</td></tr>
+              <tr class="hl"><td><strong>Maestro</strong></td><td>mobile.dev (open source)</td><td>Android, iOS, web</td><td>YAML (+ optional JavaScript)</td><td>Black-box: reads the screen through the accessibility layer, with built-in waiting</td><td>Cross-platform end-to-end tests that the whole team can read</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Older tools such as Calabash and Robotium are no longer actively maintained; most teams moved from them to Appium or to Espresso and XCUITest.</p>
+
+        <h3 class="mt">Maestro vs Appium in detail</h3>
+        <div class="table-wrap">
+          <table class="vs">
+            <thead><tr><th></th><th>Appium</th><th>Maestro</th></tr></thead>
+            <tbody>
+              <tr><td>Setup</td><td>Install the Appium server, a driver per platform, a client library, and configure capabilities</td><td>Install one CLI; it installs its own on-device driver</td></tr>
+              <tr><td>Writing a test</td><td>Code in a programming language, usually with page objects and a test runner</td><td>A YAML file of steps; no build step</td></tr>
+              <tr><td>Waiting for the UI</td><td>Explicit and implicit waits written by hand; a common source of flaky tests</td><td>Automatic: every lookup retries until the element appears or a timeout passes</td></tr>
+              <tr><td>Who can write tests</td><td>Mainly automation engineers</td><td>Developers, QA and product people</td></tr>
+              <tr><td>Flexibility</td><td>Very high: full programming language, any logic, huge ecosystem</td><td>Deliberately limited: conditions, loops, subflows and JavaScript cover most cases</td></tr>
+              <tr><td>Real iOS devices</td><td>Supported</td><td>Simulators officially; real iPhones only through some device clouds (e.g. BrowserStack, in beta)</td></tr>
+              <tr><td>Cloud device farms</td><td>Supported almost everywhere (AWS Device Farm, BrowserStack, Sauce Labs&hellip;)</td><td>Maestro Cloud, BrowserStack, LambdaTest; AWS Device Farm on Android</td></tr>
+              <tr><td>Maturity</td><td>Since 2012, very large community</td><td>Since 2022, growing quickly</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="compare-code">
+          <div>
+            <p class="code-label">Tap a booking and check it opened, in Appium (Java, illustrative)</p>
+            <pre class="code"><code>WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(60));
+wait.until(ExpectedConditions.elementToBeClickable(
+    AppiumBy.id("home_booking_0"))).click();
+wait.until(ExpectedConditions.visibilityOfElementLocated(
+    AppiumBy.xpath("//*[contains(@text,'Alaska') or contains(@label,'Alaska')]")));
+assertTrue(driver.findElement(AppiumBy.id("booking_share")).isDisplayed());</code></pre>
+          </div>
+          <div>
+            <p class="code-label">The same steps in Maestro</p>
+            <pre class="code"><code>- tapOn:
+    id: home_booking_0
+- extendedWaitUntil:
+    visible: "Alaska"
+    timeout: 60000
+- assertVisible:
+    id: booking_share</code></pre>
+          </div>
+        </div>
+        <p class="note">The Appium snippet also needs a driver session with platform capabilities, a test class and a build setup, which are not shown. Text attributes differ between Android (<code>text</code>) and iOS (<code>label</code>), so Appium tests often need per-platform locators.</p>
+      </div>
+    </section>
+
+    <!-- Migration -->
+    <section id="migration" class="section">
+      <div class="wrap">
+        <h2>Migrating to Maestro</h2>
+        <p class="section-lead">Migration works best gradually: keep the old suite running while Maestro flows take over one user journey at a time.</p>
+        <ol class="steps">
+          <li><h4>Pick the journeys</h4><p>List the existing tests and start with the critical paths (smoke tests): login, main screens, the key purchase or booking flow.</p></li>
+          <li><h4>Add stable IDs to the app</h4><p>Give every element a test touches an accessibility identifier. In Flutter that is <code>Semantics(identifier: ...)</code>; Maestro cannot see Flutter <code>Key</code>s. Keep IDs in one file (our <code>TestIds</code> class).</p></li>
+          <li><h4>Install and explore</h4><p>Install the Maestro CLI, run the app on an emulator, and use Maestro Studio or <code>maestro hierarchy</code> to see what the test can find.</p></li>
+          <li><h4>Write flows and subflows</h4><p>Rewrite each journey as a flow. Move repeated steps (launch, search) into subflows with parameters.</p></li>
+          <li><h4>Run both suites side by side</h4><p>Run the old and new suites on the same builds until the Maestro flows are at least as reliable.</p></li>
+          <li><h4>Move it into CI</h4><p>Run the flows on every pull request and every night, publish JUnit reports, and alert on failures.</p></li>
+          <li><h4>Retire the old tests</h4><p>Delete the old tests once a Maestro flow covers the same journey, so only one suite needs maintaining.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- PoC -->
+    <section id="poc" class="section alt">
+      <div class="wrap">
+        <h2>Proof of concept: Flutter's Compass app</h2>
+        <p class="section-lead">We took <a href="https://github.com/flutter/samples/tree/main/compass_app">Compass</a>, Flutter's sample travel-booking app, and wrote one Maestro suite for it. The same files run on an Android emulator and an iOS simulator.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Flow</th><th>What it checks</th><th>Android emulator</th><th>iOS simulator</th></tr></thead>
+            <tbody>
+              <tr><td>01 Home smoke</td><td>Home loads with the seeded booking</td><td>10 s</td><td>2 min 32 s*</td></tr>
+              <tr><td>02 Open booking</td><td>Open a booking and return home</td><td>16 s</td><td>43 s</td></tr>
+              <tr><td>03 Create booking</td><td>Search &rarr; results &rarr; activities &rarr; booking &rarr; listed on home</td><td>45 s</td><td>1 min 25 s</td></tr>
+              <tr><td>04 Search validation</td><td>Search does nothing until the form is complete</td><td>28 s</td><td>1 min 18 s</td></tr>
+              <tr><td>05 Delete booking</td><td>Swipe to delete, confirmation shown</td><td>11 s</td><td>49 s</td></tr>
+              <tr class="total"><td colspan="2">Whole suite</td><td>1 min 49 s</td><td>6 min 48 s</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">*Includes the first app start on a fresh simulator. iOS is slower because simulators can only run Flutter's debug build. Times from CI run 46658102653 on GitHub-hosted runners.</p>
+
+        <h3 class="mt">What it took</h3>
+        <div class="cards">
+          <article class="card"><h4>App changes</h4><p>Only test IDs: 18 identifiers in 13 widget files, all in one <code>TestIds</code> class. No test-only code paths.</p></article>
+          <article class="card"><h4>Test code</h4><p>5 flows, 4 subflows and a 17-line date helper. 182 lines of YAML in total.</p></article>
+          <article class="card"><h4>A real bug found</h4><p>The create-booking flow showed that a new booking did not appear on the home screen until restart. That bug was in the upstream sample; we fixed it.</p></article>
+          <article class="card"><h4>Platform differences</h4><p>Android and iOS report a button's enabled state differently, so tests check behaviour (tap, nothing happens) instead of the enabled flag.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CI/CD -->
+    <section id="cicd" class="section">
+      <div class="wrap">
+        <h2>CI/CD: nightly runs, reports and alerts</h2>
+        <p class="section-lead">A GitHub Actions workflow runs the suite on every push, on pull requests, every night and on demand. Android and iOS run in parallel, and one job collects the results.</p>
+
+        <div class="pipeline" role="img" aria-label="Pipeline: a trigger starts an Android job and an iOS job in parallel; both feed a report job that publishes results and opens an issue on failure.">
+          <div class="stage">
+            <span class="stage-title">Trigger</span>
+            <span class="pill">push to main</span><span class="pill">pull request</span><span class="pill">nightly</span><span class="pill">manual</span>
+          </div>
+          <div class="arrow" aria-hidden="true"></div>
+          <div class="stage stack">
+            <div class="job"><span class="stage-title">Android job</span><span>Ubuntu runner</span><span>Build release APK</span><span>Boot emulator (API 34)</span><span>Run flows</span></div>
+            <div class="job"><span class="stage-title">iOS job</span><span>macOS runner</span><span>Build simulator app</span><span>Boot newest iPhone</span><span>Run flows</span></div>
+          </div>
+          <div class="arrow" aria-hidden="true"></div>
+          <div class="stage">
+            <span class="stage-title">Report</span>
+            <span>Per-flow results as a GitHub check</span>
+            <span>Screenshots and logs as artifacts</span>
+            <span>Failure opens a GitHub issue</span>
+          </div>
+        </div>
+
+        <div class="cards three">
+          <article class="card"><h4>Automatic reports</h4><p>Maestro writes JUnit XML. The workflow turns it into a check with one line per flow, and uploads screenshots, the UI tree and device logs.</p></article>
+          <article class="card"><h4>Alerts</h4><p>When a nightly or main-branch run fails, the workflow opens an issue titled &ldquo;Maestro E2E failing&rdquo;, or comments on the open one, with a link to the run.</p></article>
+          <article class="card"><h4>Cost</h4><p>Free: GitHub-hosted runners cost nothing for public repositories. A private repository would pay about $1.33 per nightly run (about $40 a month).</p></article>
+        </div>
+
+        <h3 class="mt">What made CI flaky, and the fixes</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Problem on shared CI machines</th><th>Fix</th></tr></thead>
+            <tbody>
+              <tr><td>Android &ldquo;Pixel Launcher isn't responding&rdquo; dialog covered the app</td><td>Hide system error dialogs, test a release APK, give the emulator more memory</td></tr>
+              <tr><td>Maven Central rate-limited downloads during the Android build (HTTP 429)</td><td>Gradle cache plus Google's Maven Central mirror</td></tr>
+              <tr><td>Android killed the app right after Maestro restarted it</td><td>Relaunch the app if Home doesn't appear within 30 s</td></tr>
+              <tr><td>iOS debug build sometimes slow to start or to open a screen</td><td>Longer waits on iOS-sensitive steps, longer driver start-up timeout, one rerun of a failed suite with a warning</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cloud -->
+    <section id="cloud" class="section alt">
+      <div class="wrap">
+        <h2>Scaling in the cloud</h2>
+        <p class="section-lead">More devices make the suite finish sooner. We measured it by splitting the Android suite across 1, 2 and 3 emulators, each on its own GitHub runner.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Suite</th><th>1 emulator</th><th>2 emulators</th><th>3 emulators</th></tr></thead>
+            <tbody>
+              <tr><td>5 flows</td><td>3 min 4 s</td><td>1 min 36 s <span class="tag">1.9&times;</span></td><td>1 min 7 s <span class="tag">2.7&times;</span></td></tr>
+              <tr><td>20 flow runs (5 flows &times; 4)</td><td>7 min 54 s</td><td>6 min 17 s <span class="tag">1.3&times;</span></td><td>3 min 43 s <span class="tag">2.1&times;</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Single measurements on shared machines (run 47665272059, December 2026), so they vary from run to run. Each runner also spent 90 to 110 s booting its emulator; device clouds remove that fixed cost.</p>
+
+        <h3 class="mt">Where Maestro can run</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Option</th><th>Runs Maestro flows unchanged</th><th>iOS</th><th>List price</th></tr></thead>
+            <tbody>
+              <tr><td>GitHub Actions (this PoC)</td><td>Yes</td><td>Simulator</td><td>Free for public repos</td></tr>
+              <tr><td>AWS Device Farm</td><td>Yes, Android only</td><td>No</td><td>$0.17 per device-minute</td></tr>
+              <tr><td>Genymotion on AWS, GCP, Azure</td><td>Likely (over ADB, needs a trial)</td><td>No</td><td>$0.60/hour plus the VM</td></tr>
+              <tr><td>Google Firebase Test Lab</td><td>No (Espresso, XCTest only)</td><td>XCTest only</td><td>$1&ndash;5 per device-hour</td></tr>
+              <tr><td>Azure</td><td colspan="3">No device-testing service since App Center was retired (March 2025); Microsoft points to BrowserStack</td></tr>
+              <tr><td>Maestro Cloud</td><td>Yes</td><td>Simulator</td><td>$250 per device per month</td></tr>
+              <tr><td>BrowserStack App Automate</td><td>Mostly (beta)</td><td>Real iPhones</td><td>From about $175 per month</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Recommendation: stay on GitHub Actions at this size; shard across emulators as the suite grows; use AWS Device Farm or Genymotion for wider Android coverage, and Maestro Cloud or BrowserStack when both platforms need to scale with little upkeep. Prices are list prices from vendor pages, December 2026.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Proof of concept code, flows and CI: <a href="https://github.com/Bayarjavkhlan-hub/compass_app_copy">github.com/Bayarjavkhlan-hub/compass_app_copy</a>. App: Flutter's <a href="https://github.com/flutter/samples/tree/main/compass_app">Compass sample</a>. Maestro: <a href="https://maestro.dev">maestro.dev</a> &middot; <a href="https://docs.maestro.dev">docs</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
