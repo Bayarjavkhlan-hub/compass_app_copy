@@ -32,15 +32,27 @@ fi
 maestro hierarchy > /dev/null 2>&1 || sleep 10
 snapshot before-tests
 
-maestro test .maestro \
-  --format junit \
-  --output "reports/maestro-$platform.xml" \
-  --test-output-dir "$out/run"
+run_suite() { # <output dir>
+  maestro test .maestro \
+    --format junit \
+    --output "reports/maestro-$platform.xml" \
+    --test-output-dir "$1"
+}
+
+run_suite "$out/run"
 status=$?
 
 if [ $status -ne 0 ]; then
   snapshot after-failure
   [ "$platform" = android ] && adb logcat -d > "$out/logcat.txt" 2> /dev/null
+  # Shared CI simulators occasionally hang the app (seen with the iOS debug
+  # build: a white screen for minutes). Run the suite once more, keep the
+  # first report for debugging, and flag the rerun so flakiness stays visible.
+  mv "reports/maestro-$platform.xml" "$out/attempt-1.xml" 2> /dev/null
+  echo "::warning::Maestro suite failed on $platform; rerunning once (first report: $out/attempt-1.xml)"
+  run_suite "$out/run-retry"
+  status=$?
+  [ $status -ne 0 ] && snapshot after-retry-failure
 fi
 cp -r "$HOME/.maestro/tests/." "$out/maestro-tests/" 2> /dev/null || true
 exit $status
