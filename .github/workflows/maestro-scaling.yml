@@ -1,0 +1,135 @@
+name: Maestro scaling experiment
+
+# Measures how the Android suite's run time changes with 1, 2 and 3 emulators
+# running in parallel, each on its own GitHub runner (the way device clouds
+# scale). Started by hand from the Actions tab; results land in the run summary.
+on:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: "3.44.5"
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+
+jobs:
+  build:
+    name: Build APK once
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Use Maven Central mirror for Gradle
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp .github/gradle/maven-mirror.gradle ~/.gradle/init.d/
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Build release APK (development flavor, local data)
+        working-directory: app
+        run: |
+          flutter pub get
+          for attempt in 1 2 3; do
+            flutter build apk --release -t lib/main_development.dart && exit 0
+            echo "Build attempt $attempt failed, retrying in $((attempt * 60))s"; sleep $((attempt * 60))
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+
+  shard:
+    name: ${{ matrix.devices }} device(s), shard ${{ matrix.index }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { devices: 1, index: 0 }
+          - { devices: 2, index: 0 }
+          - { devices: 2, index: 1 }
+          - { devices: 3, index: 0 }
+          - { devices: 3, index: 1 }
+          - { devices: 3, index: 2 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          date +%s > "$RUNNER_TEMP/boot_start"
+      - name: Run this shard's flows
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: adb install app-release.apk && bash .github/scripts/run_shard.sh ${{ matrix.devices }} ${{ matrix.index }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scaling-${{ matrix.devices }}-${{ matrix.index }}
+          path: scaling/
+          if-no-files-found: ignore
+
+  summary:
+    name: Results
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scaling-*
+          merge-multiple: true
+          path: scaling
+      - name: Write results table
+        run: |
+          cat scaling/*/times.txt > all.txt
+          cat all.txt
+          {
+            echo "## Maestro scaling: Android emulators in parallel"
+            echo
+            echo "Wall-clock test time = the slowest shard (all shards run at the same time)."
+            echo
+            echo "| Suite | Devices | Flow runs per device | Test time (wall clock) | Speedup vs 1 device | All passed |"
+            echo "| --- | --- | --- | --- | --- | --- |"
+            for suite in small large; do
+              base=$(awk -v s=$suite '$1==s && $2==1 {print $5}' all.txt)
+              for n in 1 2 3; do
+                awk -v s=$suite -v n=$n -v base="$base" '
+                  $1==s && $2==n { if ($5>max) max=$5; flows=flows (flows==""?"":" / ") $4; if ($6!=0) bad=1; found=1 }
+                  END {
+                    if (!found) exit
+                    label = (s=="small") ? "5 flows" : "20 flow runs (5 flows x4)"
+                    speed = (base>0 && max>0) ? sprintf("%.1fx", base/max) : "-"
+                    printf "| %s | %d | %s | %dm %02ds | %s | %s |\n", label, n, flows, max/60, max%60, speed, bad ? "no" : "yes"
+                  }' all.txt
+              done
+            done
+            echo
+            boot=$(awk '$1=="boot" {s+=$5; c++} END {if (c) printf "%d", s/c}' all.txt)
+            echo "Average emulator boot before testing: ${boot}s per runner (a fixed cost every runner pays)."
+          } >> "$GITHUB_STEP_SUMMARY"
