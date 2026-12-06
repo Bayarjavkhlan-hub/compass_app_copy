@@ -1,19 +1,20 @@
-# Starts the app from a clean state and waits until Home is ready.
-# CI devices are slow (debug builds on the iOS simulator, overloaded Android
-# emulators), so wait (up to 2 min) longer than Maestro's default, and dismiss a system
-# "isn't responding" dialog if one covers the app.
 appId: com.example.compassApp
 ---
-- launchApp:
-    clearState: true
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+# Retried once: on a loaded CI emulator Android sometimes kills the app right
+# after Maestro restarts it ("remove task" racing the clear-state stop), which
+# leaves an empty window forever. A fresh launch fixes it.
+- retry:
+    maxRetries: 1
     commands:
-      - tapOn: "Wait"
-# Wait for the header (logout button): it is only built once Home has loaded
-# its data. "Book New Trip" is not enough, it appears before loading ends.
-- extendedWaitUntil:
-    visible:
-      id: home_logout
-    timeout: 120000
+      - launchApp:
+          clearState: true
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      # Wait for the header (logout button): it is only built once Home has loaded
+      - extendedWaitUntil:
+          visible:
+            id: home_logout
+          timeout: 120000

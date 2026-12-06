@@ -6,7 +6,10 @@ tags:
 - runFlow: ../subflows/launch_app.yaml
 - tapOn:
     id: home_booking_0
-- assertVisible: "Alaska"
+# The iOS debug build can take well over the default wait to open a new screen.
+- extendedWaitUntil:
+    visible: "Alaska"
+    timeout: 60000
 - assertVisible:
     id: booking_share
 - tapOn:

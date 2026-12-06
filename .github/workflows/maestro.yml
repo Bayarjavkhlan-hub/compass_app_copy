@@ -16,6 +16,9 @@ concurrency:
 env:
   FLUTTER_VERSION: "3.44.5"
   MAESTRO_VERSION: "2.12.1"
+  # Shared CI machines can take minutes to start Maestro's on-device driver
+  # (seen on the iOS simulator); the default timeout is too short there.
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
 
 jobs:
   android:
