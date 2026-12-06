@@ -1,20 +1,30 @@
 appId: com.example.compassApp
 ---
-# Retried once: on a loaded CI emulator Android sometimes kills the app right
-# after Maestro restarts it ("remove task" racing the clear-state stop), which
-# leaves an empty window forever. A fresh launch fixes it.
-- retry:
-    maxRetries: 1
+- launchApp:
+    clearState: true
+# On a loaded CI emulator Android sometimes kills the app right after the
+# clear-state restart ("remove task" racing the stop), leaving an empty
+# window. Give Home 30 s, then bring the app up again (without stopping it,
+# so a slow but healthy iOS start is not interrupted).
+- extendedWaitUntil:
+    visible:
+      id: home_logout
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: home_logout
     commands:
       - launchApp:
-          clearState: true
-      - runFlow:
-          when:
-            visible: ".*isn't responding.*"
-          commands:
-            - tapOn: "Wait"
-      # Wait for the header (logout button): it is only built once Home has loaded
-      - extendedWaitUntil:
-          visible:
-            id: home_logout
-          timeout: 120000
+          stopApp: false
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+# Wait for the header (logout button): it is only built once Home has loaded
+- extendedWaitUntil:
+    visible:
+      id: home_logout
+    timeout: 120000
