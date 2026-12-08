@@ -34,7 +34,7 @@
         <p class="lead">Maestro is an open-source framework for end-to-end mobile UI tests. This site explains what it does, how it compares with the tools teams use today, how to migrate, and what we measured when we tried it on Flutter's Compass sample app.</p>
         <div class="stats">
           <div class="stat"><strong>5</strong><span>test flows, unchanged on both platforms</span></div>
-          <div class="stat"><strong>182</strong><span>lines of YAML for the whole suite</span></div>
+          <div class="stat"><strong>~220</strong><span>lines of YAML for the whole suite</span></div>
           <div class="stat"><strong>1 min 49 s</strong><span>full suite on an Android emulator</span></div>
           <div class="stat"><strong>2.7&times;</strong><span>faster with 3 emulators in parallel</span></div>
         </div>
@@ -84,7 +84,7 @@ tags:
 
         <h3 class="mt">Benefits</h3>
         <div class="cards">
-          <article class="card"><h4>Less time to write</h4><p>The whole Compass suite (5 flows and 4 shared subflows) is 182 lines of YAML. There is no driver setup, test project or page-object layer.</p></article>
+          <article class="card"><h4>Less time to write</h4><p>The whole Compass suite (5 flows and 4 shared subflows) is about 220 lines of YAML, comments included. There is no driver setup, test project or page-object layer.</p></article>
           <article class="card"><h4>One suite, two platforms</h4><p>The same files run on Android and iOS. The app only needed stable IDs on the elements tests touch: 18 IDs added in 13 files.</p></article>
           <article class="card"><h4>Fewer flaky waits</h4><p>Maestro retries lookups until elements appear, which removes most hand-written waits. The flakiness we did see came from slow, shared CI machines (see CI/CD).</p></article>
           <article class="card"><h4>Low cost to start</h4><p>The CLI is free and open source. Our CI runs on GitHub's free runners for public repositories. Paid cloud devices are optional.</p></article>
@@ -198,7 +198,7 @@ assertTrue(driver.findElement(AppiumBy.id("booking_share")).isDisplayed());</cod
         <h3 class="mt">What it took</h3>
         <div class="cards">
           <article class="card"><h4>App changes</h4><p>Only test IDs: 18 identifiers in 13 widget files, all in one <code>TestIds</code> class. No test-only code paths.</p></article>
-          <article class="card"><h4>Test code</h4><p>5 flows, 4 subflows and a 17-line date helper. 182 lines of YAML in total.</p></article>
+          <article class="card"><h4>Test code</h4><p>5 flows, 4 subflows and a 17-line date helper. About 220 lines of YAML in total, comments included.</p></article>
           <article class="card"><h4>A real bug found</h4><p>The create-booking flow showed that a new booking did not appear on the home screen until restart. That bug was in the upstream sample; we fixed it.</p></article>
           <article class="card"><h4>Platform differences</h4><p>Android and iOS report a button's enabled state differently, so tests check behaviour (tap, nothing happens) instead of the enabled flag.</p></article>
         </div>
