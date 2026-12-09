@@ -31,6 +31,9 @@ def _options():
     options.udid = os.environ["IOS_UDID"]
     options.no_reset = True
     options.new_command_timeout = 300
+    # CI boots the simulator without a window; otherwise the driver tries to
+    # restart it with the Simulator UI visible, which hangs on CI Macs.
+    options.set_capability("appium:isHeadless", True)
     # Building and starting WebDriverAgent on a CI Mac takes minutes.
     options.set_capability("appium:wdaLaunchTimeout", 600000)
     options.set_capability("appium:wdaConnectionTimeout", 600000)
